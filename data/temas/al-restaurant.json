@@ -1,0 +1,62 @@
+{
+  "id": "al-restaurant",
+  "titulo": "Al restaurant",
+  "imagem": "assets/images/al-restaurant.svg",
+  "viewBox": "0 0 800 500",
+  "itens": [
+    {
+      "id": "plat",
+      "ca": "el plat",
+      "pt": "o prato",
+      "tipo": "m",
+      "audio": "assets/audio/al-restaurant/el-plat.mp3",
+      "shape": "circle",
+      "coords": { "cx": 400, "cy": 290, "r": 95 }
+    },
+    {
+      "id": "forquilla",
+      "ca": "la forquilla",
+      "pt": "o garfo",
+      "tipo": "f",
+      "audio": "assets/audio/al-restaurant/la-forquilla.mp3",
+      "shape": "rect",
+      "coords": { "x": 235, "y": 195, "width": 35, "height": 180 }
+    },
+    {
+      "id": "ganivet",
+      "ca": "el ganivet",
+      "pt": "a faca",
+      "tipo": "m",
+      "audio": "assets/audio/al-restaurant/el-ganivet.mp3",
+      "shape": "rect",
+      "coords": { "x": 525, "y": 195, "width": 35, "height": 180 }
+    },
+    {
+      "id": "cullera",
+      "ca": "la cullera",
+      "pt": "a colher",
+      "tipo": "f",
+      "audio": "assets/audio/al-restaurant/la-cullera.mp3",
+      "shape": "rect",
+      "coords": { "x": 585, "y": 200, "width": 40, "height": 170 }
+    },
+    {
+      "id": "got",
+      "ca": "el got",
+      "pt": "o copo",
+      "tipo": "m",
+      "audio": "assets/audio/al-restaurant/el-got.mp3",
+      "shape": "circle",
+      "coords": { "cx": 545, "cy": 105, "r": 42 }
+    },
+    {
+      "id": "tovallo",
+      "ca": "el tovalló",
+      "pt": "o guardanapo",
+      "tipo": "m",
+      "audio": "assets/audio/al-restaurant/el-tovallo.mp3",
+      "shape": "rect",
+      "coords": { "x": 115, "y": 215, "width": 95, "height": 150 }
+    }
+  ]
+}

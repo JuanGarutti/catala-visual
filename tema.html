@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tema — Català Visual</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="index.html" class="brand">← Tornar als temes</a>
+      <h1 id="tema-titulo" class="tema-title">Carregant...</h1>
+      <div class="controls">
+        <button id="btn-modo-explorar" class="btn active" type="button">Explorar</button>
+        <button id="btn-modo-quiz" class="btn" type="button">Quiz d'escolta</button>
+        <label class="toggle">
+          <input type="checkbox" id="toggle-pt" checked />
+          <span>Traducció (PT)</span>
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <main class="container tema-layout">
+    <section class="stage-panel">
+      <div id="status-bar" class="status-bar">
+        Passa el ratolí o toca un objecte per escoltar-lo.
+      </div>
+
+      <div id="quiz-bar" class="quiz-bar hidden">
+        <span id="quiz-prompt">On és...?</span>
+        <button id="btn-repetir-audio" class="btn btn-sm" type="button">🔊 Repetir</button>
+        <span id="quiz-score" class="quiz-score">0 / 0</span>
+      </div>
+
+      <div id="scene-wrapper" class="scene-wrapper">
+        <!-- SVG interactiu injectat per app.js -->
+      </div>
+    </section>
+
+    <aside class="vocab-panel">
+      <h2>Vocabulari</h2>
+      <div class="legend">
+        <span><i class="dot dot-m"></i> Masculí</span>
+        <span><i class="dot dot-f"></i> Femení</span>
+      </div>
+      <ul id="vocab-list" class="vocab-list"></ul>
+    </aside>
+  </main>
+
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Català Visual — Diccionari Interactiu</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-badge">CA</span>
+        <span>Català Visual</span>
+      </a>
+      <span class="tagline">Diccionari interactiu per a estudiants</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1>Aprèn vocabulari en català escoltant i mirant</h1>
+      <p>Tria un tema, passa el ratolí o toca cada objecte per escoltar la pronúncia i practica amb el mode d'escolta.</p>
+    </section>
+
+    <section id="temas-grid" class="grid" aria-live="polite">
+      <!-- Carregat dinàmicament via data/index.json -->
+    </section>
+  </main>
+
+  <script>
+    async function carregarTemas() {
+      const grid = document.getElementById("temas-grid");
+      try {
+        const res = await fetch("data/index.json");
+        const data = await res.json();
+
+        grid.innerHTML = data.temas.map(t => `
+          <a class="card" href="tema.html?t=${encodeURIComponent(t.id)}">
+            <div class="card-icon">${t.icone}</div>
+            <div class="card-body">
+              <div class="card-meta">
+                <span class="pill">${t.nivel}</span>
+                <span>${t.totalPalavras} paraules</span>
+              </div>
+              <h2>${t.titulo}</h2>
+              <p>${t.subtitulo}</p>
+            </div>
+          </a>
+        `).join("");
+      } catch (err) {
+        grid.innerHTML = `<p class="error">No s'han pogut carregar els temes. Obre el projecte amb un servidor local (ex.: Live Server).</p>`;
+        console.error(err);
+      }
+    }
+    carregarTemas();
+  </script>
+</body>
+</html>

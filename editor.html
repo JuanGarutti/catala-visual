@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Editor de Coordenades — Català Visual</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0f172a;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #3b82f6;
+      --m: #60a5fa;
+      --f: #fb7185;
+      --ok: #22c55e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    label.btn, button, select, input[type="text"] {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    input[type="text"] { cursor: text; }
+
+    button.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    button.primary {
+      background: var(--ok);
+      border-color: var(--ok);
+      color: #052e16;
+      font-weight: 700;
+    }
+
+    button.danger {
+      border-color: #ef4444;
+      color: #fca5a5;
+    }
+
+    input[type="file"] { display: none; }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      height: calc(100vh - 54px);
+    }
+
+    @media (max-width: 960px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        height: auto;
+      }
+    }
+
+    .canvas-area {
+      padding: 16px;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .hint {
+      font-size: 13px;
+      color: var(--muted);
+      align-self: stretch;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    #stage {
+      width: 100%;
+      max-width: 960px;
+      background: #111827;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    #stage svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .shape-item {
+      cursor: pointer;
+      stroke-width: 2.5;
+    }
+
+    .shape-item.tipo-m {
+      fill: rgba(59, 130, 246, 0.22);
+      stroke: #3b82f6;
+    }
+
+    .shape-item.tipo-f {
+      fill: rgba(244, 63, 94, 0.22);
+      stroke: #f43f5e;
+    }
+
+    .shape-item.selected {
+      stroke-dasharray: 6 3;
+      stroke-width: 4;
+      fill: rgba(250, 204, 21, 0.28);
+      stroke: #facc15;
+    }
+
+    .draft-shape {
+      fill: rgba(34, 197, 94, 0.22);
+      stroke: #22c55e;
+      stroke-width: 2.5;
+      stroke-dasharray: 5 4;
+    }
+
+    .sidebar {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card h2 { font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field span { font-size: 12px; color: var(--muted); }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    .item-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 210px;
+      overflow-y: auto;
+    }
+
+    .item-btn {
+      width: 100%;
+      text-align: left;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 9px;
+    }
+
+    .item-btn.selected {
+      border-color: #facc15;
+      background: rgba(250, 204, 21, 0.12);
+    }
+
+    .badge-m { color: var(--m); font-weight: 700; }
+    .badge-f { color: var(--f); font-weight: 700; }
+
+    textarea {
+      width: 100%;
+      min-height: 190px;
+      background: #020617;
+      color: #86efac;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      resize: vertical;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="group">
+      <label class="btn">
+        Carregar imatge
+        <input type="file" id="file-img" accept="image/*" />
+      </label>
+      <label class="btn">
+        Importar JSON
+        <input type="file" id="file-json" accept="application/json,.json" />
+      </label>
+
+      <select id="shape-mode" title="Forma a dibuixar">
+        <option value="rect">Rectangle (rect)</option>
+        <option value="circle">Cercle (circle)</option>
+        <option value="polygon">Polígon (polygon)</option>
+      </select>
+      <button id="btn-finish-poly" type="button" class="hidden">Tancar polígon</button>
+    </div>
+
+    <div class="group">
+      <button id="btn-copy" type="button">Copiar JSON</button>
+      <button id="btn-download" type="button" class="primary">Descarregar JSON</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <main class="canvas-area">
+      <div class="hint">
+        <span id="instr">Carrega una imatge (SVG, PNG o WebP) i arrossega per crear una àrea.</span>
+        <span id="coords-readout">x: 0, y: 0</span>
+      </div>
+      <div id="stage">
+        <svg id="svg" viewBox="0 0 800 500">
+          <rect width="800" height="500" fill="#1e293b" />
+          <text x="400" y="250" text-anchor="middle" fill="#94a3b8" font-size="20">
+            Carrega una imatge per començar
+          </text>
+        </svg>
+      </div>
+    </main>
+
+    <aside class="sidebar">
+      <section class="card">
+        <h2>Metadades del tema</h2>
+        <div class="row-2">
+          <label class="field">
+            <span>ID</span>
+            <input type="text" id="tema-id" value="al-restaurant" />
+          </label>
+          <label class="field">
+            <span>Títol</span>
+            <input type="text" id="tema-titulo" value="Al restaurant" />
+          </label>
+        </div>
+        <label class="field">
+          <span>Ruta de la imatge (JSON)</span>
+          <input type="text" id="tema-imagem" value="assets/images/al-restaurant.svg" />
+        </label>
+        <label class="field">
+          <span>viewBox</span>
+          <input type="text" id="tema-viewbox" value="0 0 800 500" />
+        </label>
+      </section>
+
+      <section class="card">
+        <h2>Propietats de l'àrea</h2>
+        <div class="row-2">
+          <label class="field">
+            <span>ID ítem</span>
+            <input type="text" id="item-id" placeholder="plat" />
+          </label>
+          <label class="field">
+            <span>Gènere</span>
+            <select id="item-tipo">
+              <option value="m">Masculí (m)</option>
+              <option value="f">Femení (f)</option>
+            </select>
+          </label>
+        </div>
+        <div class="row-2">
+          <label class="field">
+            <span>Català (ca)</span>
+            <input type="text" id="item-ca" placeholder="el plat" />
+          </label>
+          <label class="field">
+            <span>Portuguès (pt)</span>
+            <input type="text" id="item-pt" placeholder="o prato" />
+          </label>
+        </div>
+        <label class="field">
+          <span>Àudio</span>
+          <input type="text" id="item-audio" placeholder="assets/audio/al-restaurant/el-plat.mp3" />
+        </label>
+        <div class="row-2">
+          <button id="btn-apply" type="button">Actualitzar ítem</button>
+          <button id="btn-delete" type="button" class="danger">Eliminar</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Àrees (<span id="item-count">0</span>)</h2>
+        <ul id="item-list" class="item-list"></ul>
+      </section>
+
+      <section class="card">
+        <h2>JSON exportat</h2>
+        <textarea id="json-out" spellcheck="false"></textarea>
+      </section>
+    </aside>
+  </div>
+
+  <script>
+    const SVG_NS = "http://www.w3.org/2000/svg";
+
+    const docData = {
+      id: "al-restaurant",
+      titulo: "Al restaurant",
+      imagem: "assets/images/al-restaurant.svg",
+      viewBox: "0 0 800 500",
+      itens: []
+    };
+
+    let selectedIndex = -1;
+    let imgDataUrl = "";
+    let dragStart = null;
+    let draftEl = null;
+    let polyPoints = [];
+
+    const els = {
+      svg: document.getElementById("svg"),
+      fileImg: document.getElementById("file-img"),
+      fileJson: document.getElementById("file-json"),
+      shapeMode: document.getElementById("shape-mode"),
+      btnFinishPoly: document.getElementById("btn-finish-poly"),
+      btnCopy: document.getElementById("btn-copy"),
+      btnDownload: document.getElementById("btn-download"),
+      instr: document.getElementById("instr"),
+      coords: document.getElementById("coords-readout"),
+      temaId: document.getElementById("tema-id"),
+      temaTitulo: document.getElementById("tema-titulo"),
+      temaImagem: document.getElementById("tema-imagem"),
+      temaViewbox: document.getElementById("tema-viewbox"),
+      itemId: document.getElementById("item-id"),
+      itemTipo: document.getElementById("item-tipo"),
+      itemCa: document.getElementById("item-ca"),
+      itemPt: document.getElementById("item-pt"),
+      itemAudio: document.getElementById("item-audio"),
+      btnApply: document.getElementById("btn-apply"),
+      btnDelete: document.getElementById("btn-delete"),
+      itemCount: document.getElementById("item-count"),
+      itemList: document.getElementById("item-list"),
+      jsonOut: document.getElementById("json-out"),
+    };
+
+    function slugify(str) {
+      return str
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/^(el|la|l'|els|les|un|una)\s+/i, "")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/(^-|-$)/g, "") || "item";
+    }
+
+    function clientToSvg(evt) {
+      const pt = els.svg.createSVGPoint();
+      pt.x = evt.clientX;
+      pt.y = evt.clientY;
+      const ctm = els.svg.getScreenCTM();
+      if (!ctm) return { x: 0, y: 0 };
+      const transformed = pt.matrixTransform(ctm.inverse());
+      return { x: Math.round(transformed.x), y: Math.round(transformed.y) };
+    }
+
+    function parseViewBox() {
+      const parts = (els.temaViewbox.value || "0 0 800 500").trim().split(/\s+/).map(Number);
+      if (parts.length === 4 && parts.every(n => !Number.isNaN(n))) {
+        docData.viewBox = parts.join(" ");
+        return { w: parts[2], h: parts[3] };
+      }
+      return { w: 800, h: 500 };
+    }
+
+    function createShapeNode(item, isDraft = false) {
+      let node;
+      if (item.shape === "circle") {
+        node = document.createElementNS(SVG_NS, "circle");
+        node.setAttribute("cx", item.coords.cx);
+        node.setAttribute("cy", item.coords.cy);
+        node.setAttribute("r", item.coords.r);
+      } else if (item.shape === "polygon") {
+        node = document.createElementNS(SVG_NS, "polygon");
+        node.setAttribute("points", item.coords.points);
+      } else {
+        node = document.createElementNS(SVG_NS, "rect");
+        node.setAttribute("x", item.coords.x);
+        node.setAttribute("y", item.coords.y);
+        node.setAttribute("width", item.coords.width);
+        node.setAttribute("height", item.coords.height);
+        node.setAttribute("rx", 6);
+      }
+      node.classList.add(isDraft ? "draft-shape" : "shape-item");
+      if (!isDraft) node.classList.add(`tipo-${item.tipo || "m"}`);
+      return node;
+    }
+
+    function render() {
+      const { w, h } = parseViewBox();
+      els.svg.setAttribute("viewBox", docData.viewBox);
+      els.svg.innerHTML = "";
+
+      if (imgDataUrl) {
+        const img = document.createElementNS(SVG_NS, "image");
+        img.setAttribute("href", imgDataUrl);
+        img.setAttribute("width", w);
+        img.setAttribute("height", h);
+        els.svg.appendChild(img);
+      } else {
+        const bg = document.createElementNS(SVG_NS, "rect");
+        bg.setAttribute("width", w);
+        bg.setAttribute("height", h);
+        bg.setAttribute("fill", "#1e293b");
+        els.svg.appendChild(bg);
+      }
+
+      docData.itens.forEach((item, idx) => {
+        const node = createShapeNode(item, false);
+        if (idx === selectedIndex) node.classList.add("selected");
+        node.addEventListener("pointerdown", (e) => {
+          e.stopPropagation();
+          selectItem(idx);
+        });
+        els.svg.appendChild(node);
+      });
+
+      if (polyPoints.length > 0) {
+        const preview = document.createElementNS(SVG_NS, "polyline");
+        preview.setAttribute("points", polyPoints.map(p => `${p.x},${p.y}`).join(" "));
+        preview.setAttribute("fill", "rgba(34,197,94,0.15)");
+        preview.setAttribute("stroke", "#22c55e");
+        preview.setAttribute("stroke-width", "2.5");
+        els.svg.appendChild(preview);
+      }
+
+      if (draftEl) els.svg.appendChild(draftEl);
+
+      renderList();
+      updateJsonOutput();
+    }
+
+    function renderList() {
+      els.itemCount.textContent = docData.itens.length;
+      els.itemList.innerHTML = "";
+      docData.itens.forEach((item, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "item-btn" + (idx === selectedIndex ? " selected" : "");
+        btn.innerHTML = `
+          <span><strong class="${item.tipo === "f" ? "badge-f" : "badge-m"}">[${item.tipo}]</strong> ${item.ca || "(sense text)"}</span>
+          <small style="color:var(--muted)">${item.shape}</small>
+        `;
+        btn.addEventListener("click", () => selectItem(idx));
+        els.itemList.appendChild(btn);
+      });
+    }
+
+    function selectItem(idx) {
+      selectedIndex = idx;
+      const item = docData.itens[idx];
+      if (!item) return;
+      els.itemId.value = item.id || "";
+      els.itemTipo.value = item.tipo || "m";
+      els.itemCa.value = item.ca || "";
+      els.itemPt.value = item.pt || "";
+      els.itemAudio.value = item.audio || "";
+      render();
+    }
+
+    function addNewItem(shape, coords) {
+      const n = docData.itens.length + 1;
+      const temaId = els.temaId.value.trim() || "tema";
+      const item = {
+        id: `item-${n}`,
+        ca: "",
+        pt: "",
+        tipo: "m",
+        audio: `assets/audio/${temaId}/item-${n}.mp3`,
+        shape,
+        coords
+      };
+      docData.itens.push(item);
+      selectItem(docData.itens.length - 1);
+      els.itemCa.focus();
+    }
+
+    function updateJsonOutput() {
+      docData.id = els.temaId.value.trim();
+      docData.titulo = els.temaTitulo.value.trim();
+      docData.imagem = els.temaImagem.value.trim();
+      docData.viewBox = els.temaViewbox.value.trim();
+      els.jsonOut.value = JSON.stringify(docData, null, 2);
+    }
+
+    // Desenho rect / circle / polygon
+    els.svg.addEventListener("pointermove", (e) => {
+      const p = clientToSvg(e);
+      els.coords.textContent = `x: ${p.x}, y: ${p.y}`;
+
+      if (!dragStart) return;
+      const mode = els.shapeMode.value;
+      if (mode === "rect") {
+        const x = Math.min(dragStart.x, p.x);
+        const y = Math.min(dragStart.y, p.y);
+        const width = Math.max(1, Math.abs(p.x - dragStart.x));
+        const height = Math.max(1, Math.abs(p.y - dragStart.y));
+        draftEl = createShapeNode({ shape: "rect", coords: { x, y, width, height } }, true);
+        render();
+      } else if (mode === "circle") {
+        const r = Math.max(1, Math.round(Math.hypot(p.x - dragStart.x, p.y - dragStart.y)));
+        draftEl = createShapeNode({ shape: "circle", coords: { cx: dragStart.x, cy: dragStart.y, r } }, true);
+        render();
+      }
+    });
+
+    els.svg.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      const p = clientToSvg(e);
+      const mode = els.shapeMode.value;
+
+      if (mode === "polygon") {
+        polyPoints.push(p);
+        els.btnFinishPoly.classList.remove("hidden");
+        render();
+        return;
+      }
+
+      dragStart = p;
+    });
+
+    window.addEventListener("pointerup", (e) => {
+      if (!dragStart) return;
+      const p = clientToSvg(e);
+      const mode = els.shapeMode.value;
+
+      if (mode === "rect") {
+        const x = Math.min(dragStart.x, p.x);
+        const y = Math.min(dragStart.y, p.y);
+        const width = Math.abs(p.x - dragStart.x);
+        const height = Math.abs(p.y - dragStart.y);
+        if (width >= 8 && height >= 8) addNewItem("rect", { x, y, width, height });
+      } else if (mode === "circle") {
+        const r = Math.round(Math.hypot(p.x - dragStart.x, p.y - dragStart.y));
+        if (r >= 6) addNewItem("circle", { cx: dragStart.x, cy: dragStart.y, r });
+      }
+
+      dragStart = null;
+      draftEl = null;
+      render();
+    });
+
+    els.btnFinishPoly.addEventListener("click", () => {
+      if (polyPoints.length >= 3) {
+        const pointsStr = polyPoints.map(p => `${p.x},${p.y}`).join(" ");
+        addNewItem("polygon", { points: pointsStr });
+      }
+      polyPoints = [];
+      els.btnFinishPoly.classList.add("hidden");
+      render();
+    });
+
+    els.shapeMode.addEventListener("change", () => {
+      polyPoints = [];
+      els.btnFinishPoly.classList.add("hidden");
+      els.instr.textContent = els.shapeMode.value === "polygon"
+        ? "Clica per afegir vèrtexs i prem 'Tancar polígon'."
+        : "Arrossega sobre la imatge per crear una àrea.";
+      render();
+    });
+
+    els.btnApply.addEventListener("click", () => {
+      if (selectedIndex < 0) return;
+      const item = docData.itens[selectedIndex];
+      const ca = els.itemCa.value.trim();
+      const temaId = els.temaId.value.trim() || "tema";
+      const slug = slugify(ca || item.id);
+
+      item.id = els.itemId.value.trim() || slug;
+      item.tipo = els.itemTipo.value;
+      item.ca = ca;
+      item.pt = els.itemPt.value.trim();
+      item.audio = els.itemAudio.value.trim() || `assets/audio/${temaId}/${slug}.mp3`;
+      render();
+    });
+
+    els.btnDelete.addEventListener("click", () => {
+      if (selectedIndex < 0) return;
+      docData.itens.splice(selectedIndex, 1);
+      selectedIndex = -1;
+      render();
+    });
+
+    [els.temaId, els.temaTitulo, els.temaImagem, els.temaViewbox].forEach(input => {
+      input.addEventListener("input", render);
+    });
+
+    els.fileImg.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        imgDataUrl = String(reader.result || "");
+        const probe = new Image();
+        probe.onload = () => {
+          if (probe.naturalWidth && probe.naturalHeight) {
+            els.temaViewbox.value = `0 0 ${probe.naturalWidth} ${probe.naturalHeight}`;
+          }
+          render();
+        };
+        probe.src = imgDataUrl;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    els.fileJson.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || "{}"));
+          docData.id = parsed.id || docData.id;
+          docData.titulo = parsed.titulo || docData.titulo;
+          docData.imagem = parsed.imagem || docData.imagem;
+          docData.viewBox = parsed.viewBox || docData.viewBox;
+          docData.itens = Array.isArray(parsed.itens) ? parsed.itens : [];
+          els.temaId.value = docData.id;
+          els.temaTitulo.value = docData.titulo;
+          els.temaImagem.value = docData.imagem;
+          els.temaViewbox.value = docData.viewBox;
+          selectedIndex = -1;
+          render();
+        } catch (err) {
+          alert("JSON invàlid.");
+          console.error(err);
+        }
+      };
+      reader.readAsText(file, "utf-8");
+    });
+
+    els.btnCopy.addEventListener("click", async () => {
+      updateJsonOutput();
+      await navigator.clipboard.writeText(els.jsonOut.value);
+      els.btnCopy.textContent = "Copiat!";
+      setTimeout(() => (els.btnCopy.textContent = "Copiar JSON"), 1200);
+    });
+
+    els.btnDownload.addEventListener("click", () => {
+      updateJsonOutput();
+      const blob = new Blob([els.jsonOut.value], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${docData.id || "tema"}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    render();
+  </script>
+</body>
+</html>
